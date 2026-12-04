@@ -7,7 +7,10 @@ const prisma = new PrismaClient();
 async function main() {
   const email = (process.env.FORGE_USER_EMAIL || "mikiyas@forge.local").toLowerCase().trim();
   const name = process.env.FORGE_USER_NAME || "Mikiyas";
-  const password = process.env.FORGE_USER_PASSWORD || "forge2026";
+  const password =
+    process.env.FORGE_USER_PASSWORD ||
+    process.env.FORGE_INITIAL_PASSWORD ||
+    "forge2026";
   const todayKey = getCurrentAddisDateKey();
 
   // 1. User & Profile

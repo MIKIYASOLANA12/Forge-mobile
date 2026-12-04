@@ -14,7 +14,10 @@ export async function POST(req: NextRequest) {
     }
 
     const defaultEmail = (process.env.FORGE_USER_EMAIL || "mikiyas@forge.local").toLowerCase().trim();
-    const defaultPassword = process.env.FORGE_USER_PASSWORD || "forge2026";
+    const defaultPassword =
+      process.env.FORGE_USER_PASSWORD ||
+      process.env.FORGE_INITIAL_PASSWORD ||
+      "forge2026";
     const defaultName = process.env.FORGE_USER_NAME || "Mikiyas";
 
     let user = await prisma.user.findUnique({ where: { email } });
