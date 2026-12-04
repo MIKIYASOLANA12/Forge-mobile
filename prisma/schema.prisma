@@ -1,0 +1,317 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ── IDENTITY & PROFILE ────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model UserProfile {
+  id                String   @id @default("singleton")
+  displayName       String   @default("Mikiyas")
+  totalXp           Int      @default(0)
+  level             Int      @default(1)
+  currentStreak     Int      @default(0)
+  longestStreak     Int      @default(0)
+  lastActiveDateKey String?
+  wakeTime          String   @default("11:00")
+  sleepTime         String   @default("23:00")
+  examDate          DateTime @default("2027-06-25T00:00:00.000Z")
+  calorieTarget     Int      @default(2500)
+  proteinTarget     Int      @default(150)
+  carbTarget        Int      @default(300)
+  fatTarget         Int      @default(80)
+  hydrationTargetMl Int      @default(3000)
+  updatedAt         DateTime @updatedAt
+}
+
+// ── PRIORITY 1: FAITH & SPIRITUAL GROWTH ──────────────────────────────────────
+
+model ScriptureItem {
+  id             String    @id @default(cuid())
+  order          Int
+  reference      String
+  theme          String?
+  status         String    @default("queued") // "queued" | "done"
+  readAt         DateTime?
+  prayerFocus    String?
+  reflectionNote String?
+  createdAt      DateTime  @default(now())
+}
+
+model SpiritualCheckIn {
+  id             String   @id @default(cuid())
+  dateKey        String   @unique // YYYY-MM-DD in Africa/Addis_Ababa
+  scriptureDone  Boolean  @default(false)
+  prayerDone     Boolean  @default(false)
+  reflectionText String?
+  xpEarned       Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// ── PRIORITY 2: ACADEMICS & EXAM PREP (GRADE 12) ──────────────────────────────
+
+model AcademicSubject {
+  id                  String               @id @default(cuid())
+  key                 String               @unique // MATHEMATICS | PHYSICS | CHEMISTRY | BIOLOGY | ENGLISH | APTITUDE
+  name                String
+  icon                String               @default("book")
+  priorityOrder       Int
+  targetMinutesPerDay Int                  @default(60)
+  status              String               @default("ACTIVE") // ACTIVE | READY | COMPLETED
+  topics              AcademicTopic[]
+  studyBlocks         AcademicStudyBlock[]
+}
+
+model AcademicTopic {
+  id            String               @id @default(cuid())
+  subjectId     String
+  subject       AcademicSubject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  unitTitle     String
+  title         String
+  order         Int
+  status        String               @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | MASTERED
+  confidence    Int                  @default(1) // 1..5
+  minutesLogged Int                  @default(0)
+  notes         String?
+  lastStudiedAt DateTime?
+  studyBlocks   AcademicStudyBlock[]
+}
+
+model AcademicStudyBlock {
+  id               String          @id @default(cuid())
+  subjectId        String
+  subject          AcademicSubject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topicId          String?
+  topic            AcademicTopic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  dateKey          String          // YYYY-MM-DD
+  title            String
+  plannedMinutes   Int             @default(45)
+  completedMinutes Int             @default(0)
+  startTime        String?         // e.g. "14:00"
+  completed        Boolean         @default(false)
+  xpEarned         Int             @default(0)
+  createdAt        DateTime        @default(now())
+}
+
+// ── PRIORITY 3: SPORTS & PHYSICAL TRAINING ────────────────────────────────────
+
+model WorkoutDayPlan {
+  id              String                @id @default(cuid())
+  dayOfWeek       Int                   @unique // 0 = Sun .. 6 = Sat
+  title           String
+  location        String                @default("HOME") // HOME | GYM
+  targetBodyParts String
+  focusBadgesJson String                @default("[]")
+  isRecovery      Boolean               @default(false)
+  exercises       WorkoutExerciseItem[]
+  sessionLogs     WorkoutSessionLog[]
+}
+
+model WorkoutExerciseItem {
+  id                    String         @id @default(cuid())
+  workoutDayId          String
+  workoutDay            WorkoutDayPlan @relation(fields: [workoutDayId], references: [id], onDelete: Cascade)
+  name                  String
+  order                 Int
+  targetMuscle          String?
+  targetSets            Int            @default(3)
+  targetReps            String         @default("10-12")
+  targetDurationSeconds Int?
+  equipment             String?
+  cue                   String?
+  isTimed               Boolean        @default(false)
+}
+
+model WorkoutScheduleOverride {
+  id                String   @id @default(cuid())
+  dateKey           String   @unique // YYYY-MM-DD
+  assignedDayOfWeek Int      // 0..6
+  note              String?
+  createdAt         DateTime @default(now())
+}
+
+model WorkoutSessionLog {
+  id                     String         @id @default(cuid())
+  dateKey                String         @unique // YYYY-MM-DD
+  workoutDayId           String
+  workoutDay             WorkoutDayPlan @relation(fields: [workoutDayId], references: [id], onDelete: Cascade)
+  dayTitle               String
+  location               String
+  completed              Boolean        @default(false)
+  durationMinutes        Int            @default(0)
+  notes                  String?
+  completedExercisesJson String         @default("[]") // JSON array of exercise IDs + set summaries
+  xpEarned               Int            @default(0)
+  completedAt            DateTime?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+}
+
+// ── PRIORITY 4: FOOD & NUTRITION ──────────────────────────────────────────────
+
+model MealPreset {
+  id           String   @id @default(cuid())
+  name         String
+  slot         String   @default("MORNING") // MORNING | MIDDAY | EVENING | SNACK
+  calories     Int
+  protein      Float
+  carbs        Float
+  fat          Float
+  itemsSummary String
+  isFavorite   Boolean  @default(true)
+  createdAt    DateTime @default(now())
+}
+
+model MealLog {
+  id            String   @id @default(cuid())
+  dateKey       String   // YYYY-MM-DD
+  slot          String   // MORNING | MIDDAY | EVENING | SNACK
+  title         String
+  eatenAt       DateTime @default(now())
+  totalCalories Int      @default(0)
+  totalProtein  Float    @default(0)
+  totalCarbs    Float    @default(0)
+  totalFat      Float    @default(0)
+  itemsJson     String   @default("[]")
+  xpEarned      Int      @default(15)
+  createdAt     DateTime @default(now())
+}
+
+model HydrationLog {
+  id            String   @id @default(cuid())
+  dateKey       String   @unique // YYYY-MM-DD
+  totalMl       Int      @default(0)
+  targetMl      Int      @default(3000)
+  checkInsCount Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
+
+// ── PRIORITY 5: PERSONAL GROWTH & LIFELONG LEARNING ───────────────────────────
+
+model Book {
+  id                String                  @id @default(cuid())
+  title             String
+  author            String?
+  category          String                  @default("discipline")
+  status            String                  @default("queued") // queued | reading | finished
+  currentPage       Int                     @default(0)
+  totalPages        Int                     @default(300)
+  deadlineDays      Int                     @default(30)
+  goals             String?
+  sectionsJson      String?                 // JSON array of { index, title, pageStart, pageEnd, content }
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime                @default(now())
+  readingLogs       ReadingLog[]
+  takeaways         BookTakeaway[]
+  companionMessages StudyCompanionMessage[]
+}
+
+model ReadingLog {
+  id           String   @id @default(cuid())
+  bookId       String
+  book         Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  dateKey      String   // YYYY-MM-DD
+  startPage    Int
+  endPage      Int
+  pagesRead    Int
+  minutesSpent Int      @default(20)
+  summary      String?
+  xpEarned     Int      @default(25)
+  createdAt    DateTime @default(now())
+}
+
+model BookTakeaway {
+  id         String   @id @default(cuid())
+  bookId     String
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  title      String
+  content    String
+  pageRef    String?  // e.g. "p. 42-45"
+  sectionRef String?  // e.g. "Chapter 3: The 4 Laws"
+  tag        String?  // "Actionable" | "Mental Model" | "Quote" | "Core Principle"
+  createdAt  DateTime @default(now())
+}
+
+model StudyCompanionMessage {
+  id        String   @id @default(cuid())
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  role      String   // "user" | "assistant"
+  mode      String   @default("clarify") // "clarify" | "recall" | "summary"
+  content   String
+  citedRef  String?  // e.g. "Ch. 2, pp. 24-28"
+  createdAt DateTime @default(now())
+}
+
+// ── PRIORITY 6: CODING & TECHNICAL SKILL DEVELOPMENT ──────────────────────────
+
+model TechProject {
+  id          String          @id @default(cuid())
+  name        String
+  stack       String          // e.g. "TypeScript · Next.js · Prisma"
+  description String?
+  status      String          @default("ACTIVE") // ACTIVE | PAUSED | SHIPPED
+  repoUrl     String?
+  targetDate  DateTime?
+  createdAt   DateTime        @default(now())
+  milestones  TechMilestone[]
+  sessions    CodingSession[]
+}
+
+model TechMilestone {
+  id          String      @id @default(cuid())
+  projectId   String
+  project     TechProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  order       Int         @default(1)
+  completed   Boolean     @default(false)
+  completedAt DateTime?
+  dueDate     DateTime?
+}
+
+model CodingSession {
+  id             String       @id @default(cuid())
+  projectId      String?
+  project        TechProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  dateKey        String       // YYYY-MM-DD
+  title          String
+  minutes        Int          @default(45)
+  focusBlockTime String?      // e.g. "16:30"
+  notes          String?
+  completed      Boolean      @default(false)
+  xpEarned       Int          @default(0)
+  createdAt      DateTime     @default(now())
+}
+
+// ── ANALYTICS & DAILY CONSISTENCY ─────────────────────────────────────────────
+
+model DailyConsistency {
+  id             String   @id @default(cuid())
+  dateKey        String   @unique // YYYY-MM-DD
+  score          Float    @default(0) // 0..100
+  faithScore     Float    @default(0)
+  academicsScore Float    @default(0)
+  trainingScore  Float    @default(0)
+  nutritionScore Float    @default(0)
+  growthScore    Float    @default(0)
+  codingScore    Float    @default(0)
+  xpEarned       Int      @default(0)
+  breakdownJson  String   @default("{}")
+  updatedAt      DateTime @updatedAt
+}
