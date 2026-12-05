@@ -22,7 +22,6 @@ export async function POST(req: NextRequest) {
 
     let user = await prisma.user.findUnique({ where: { email } });
 
-    // Auto-provision single user on first login if matching env credentials
     if (!user && email === defaultEmail && password === defaultPassword) {
       user = await prisma.user.create({
         data: {
@@ -39,6 +38,7 @@ export async function POST(req: NextRequest) {
 
     const token = await createSessionToken(user.id, user.email, user.name);
     const res = NextResponse.json({
+      token,
       user: { id: user.id, email: user.email, name: user.name },
     });
 

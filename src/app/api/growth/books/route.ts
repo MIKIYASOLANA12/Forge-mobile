@@ -3,13 +3,12 @@ import prisma from "@/lib/db";
 import { getCurrentAddisDateKey } from "@/lib/time/addisTime";
 import { awardXp, recomputeDailyConsistency } from "@/lib/scoring/consistency";
 
+import { classifyBookCategoryDeterministic } from "@/lib/growth/bookClassifier";
+
 export const BOOK_CATEGORIES = [
-  { id: "discipline", label: "Discipline & Habits" },
-  { id: "focus", label: "Deep Focus & Learning" },
-  { id: "communication", label: "Communication" },
-  { id: "business", label: "Business & Strategy" },
-  { id: "finance", label: "Money & Investing" },
-  { id: "leadership", label: "Leadership & Mindset" },
+  { id: "Business", label: "Business" },
+  { id: "Psychology", label: "Psychology" },
+  { id: "Communication", label: "Communication" },
 ] as const;
 
 export async function GET() {
@@ -78,11 +77,19 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const rawCategory = String(body.category || "auto");
+      const resolvedCategory =
+        rawCategory === "Business" || rawCategory === "Psychology" || rawCategory === "Communication"
+          ? rawCategory
+          : classifyBookCategoryDeterministic(
+              `${title} ${body.goals || ""} ${body.rawNotes || ""}`
+            );
+
       const book = await prisma.book.create({
         data: {
           title,
           author: body.author ? String(body.author).trim() : null,
-          category: String(body.category || "discipline"),
+          category: resolvedCategory,
           status: body.status === "reading" ? "reading" : "queued",
           totalPages: Math.max(10, Number(body.totalPages) || 250),
           deadlineDays: Math.max(7, Number(body.deadlineDays) || 30),

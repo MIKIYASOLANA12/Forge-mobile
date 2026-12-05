@@ -331,7 +331,7 @@ async function main() {
       data: {
         title: "Atomic Habits",
         author: "James Clear",
-        category: "discipline",
+        category: "Psychology",
         status: "reading",
         currentPage: 44,
         totalPages: 320,
@@ -387,7 +387,7 @@ async function main() {
         {
           title: "Deep Work",
           author: "Cal Newport",
-          category: "focus",
+          category: "Psychology",
           status: "queued",
           currentPage: 0,
           totalPages: 296,
@@ -397,7 +397,7 @@ async function main() {
         {
           title: "The Psychology of Money",
           author: "Morgan Housel",
-          category: "finance",
+          category: "Business",
           status: "queued",
           currentPage: 0,
           totalPages: 256,
@@ -407,7 +407,7 @@ async function main() {
         {
           title: "How to Win Friends and Influence People",
           author: "Dale Carnegie",
-          category: "communication",
+          category: "Communication",
           status: "queued",
           currentPage: 0,
           totalPages: 288,

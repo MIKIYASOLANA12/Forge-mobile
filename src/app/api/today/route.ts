@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentAddisDateKey, getDayOfWeekForDateKey, DAY_NAMES } from "@/lib/time/addisTime";
+import { getGoalYearStatus } from "@/lib/time/ethiopianCalendar";
+import { getDashboardCountdowns } from "@/lib/time/countdowns";
 import { recomputeDailyConsistency } from "@/lib/scoring/consistency";
 
 export async function GET() {
@@ -23,6 +25,7 @@ export async function GET() {
       todayCodingSessions,
       activeProjects,
       consistency,
+      countdowns,
     ] = await Promise.all([
       prisma.userProfile.upsert({
         where: { id: "singleton" },
@@ -62,6 +65,7 @@ export async function GET() {
         include: { milestones: { orderBy: { order: "asc" } } },
       }),
       recomputeDailyConsistency(dateKey),
+      getDashboardCountdowns(),
     ]);
 
     const assignedDow = override ? override.assignedDayOfWeek : calendarDow;
@@ -76,15 +80,15 @@ export async function GET() {
     const completedStudyBlocks = todayStudyBlocks.filter((b) => b.completed).length;
     const completedCoding = todayCodingSessions.filter((c) => c.completed).length;
 
-    const examDaysLeft = Math.max(
-      0,
-      Math.ceil((new Date(profile.examDate).getTime() - Date.now()) / 86400000)
-    );
+    const goalYear = getGoalYearStatus();
+    const examDaysLeft = countdowns.find((c) => c.id === "entrance_exam")?.daysRemaining ?? goalYear.examDaysRemaining;
 
     return NextResponse.json({
       dateKey,
       dayName: DAY_NAMES[calendarDow],
       examDaysLeft,
+      goalYear,
+      countdowns,
       profile,
       consistency,
       pillars: {
